@@ -1,7 +1,7 @@
 # C# Greeting API
 
 An ASP.NET Core API that returns a greeting. The React UI is maintained in its
-own repository at `../csharp-app-ui`.
+own repository at `../testapp1-ui`.
 
 ## Run the API locally
 
