@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: csharp-app:dev
+          image: testapp1-api:dev
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -29,21 +29,18 @@ spec:
             - name: Cors__AllowedOrigins__0
               value: http://localhost:18080
             - name: Database__Host
-              value: mysql
+              value: sqlserver
             - name: Database__Port
-              value: "3306"
+              value: "1433"
             - name: Database__Name
               value: testapp1
             - name: Database__User
-              valueFrom:
-                secretKeyRef:
-                  name: greeting-db
-                  key: mysql-user
+              value: sa
             - name: Database__Password
               valueFrom:
                 secretKeyRef:
-                  name: greeting-db
-                  key: mysql-password
+                  name: sqlserver-credentials
+                  key: sa-password
           readinessProbe:
             httpGet:
               path: /readyz

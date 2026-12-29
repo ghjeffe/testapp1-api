@@ -1,22 +1,10 @@
-using MySqlConnector;
+using LocalHelloApp.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? [];
-var database = builder.Configuration.GetSection("Database");
-var databaseUser = database["User"]
-    ?? throw new InvalidOperationException("Database:User is required.");
-var databasePassword = database["Password"]
-    ?? throw new InvalidOperationException("Database:Password is required.");
-var connectionString = new MySqlConnectionStringBuilder
-{
-    Server = database["Host"] ?? "localhost",
-    Port = database.GetValue<uint>("Port", 3306),
-    Database = database["Name"] ?? "testapp1",
-    UserID = databaseUser,
-    Password = databasePassword,
-}.ConnectionString;
 
 builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy =>
@@ -24,11 +12,23 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
+builder.Services.AddDbContext<GreetingDbContext>(options =>
+    options.UseSqlServer(DatabaseConnection.Build(builder.Configuration)));
+
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<GreetingDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 app.UseCors();
 
-app.MapGet("/api/greeting", async (string? name, CancellationToken cancellationToken) =>
+app.MapGet("/api/greeting", async (
+    string? name,
+    GreetingDbContext dbContext,
+    CancellationToken cancellationToken) =>
 {
     var displayName = string.IsNullOrWhiteSpace(name) ? "friend" : name.Trim();
     if (displayName.Length > 255)
@@ -36,27 +36,22 @@ app.MapGet("/api/greeting", async (string? name, CancellationToken cancellationT
         return Results.BadRequest(new { error = "The name must be 255 characters or fewer." });
     }
 
-    await using var connection = new MySqlConnection(connectionString);
-    await connection.OpenAsync(cancellationToken);
-    await using var command = new MySqlCommand(
-        "SELECT greeting FROM users WHERE username = @username",
-        connection);
-    command.Parameters.AddWithValue("@username", displayName);
-
-    var savedGreeting = await command.ExecuteScalarAsync(cancellationToken);
-    var greeting = savedGreeting as string ?? $"Hello, {displayName}!";
+    var user = await dbContext.Users
+        .SingleOrDefaultAsync(user => user.Username == displayName, cancellationToken);
+    var greeting = user?.Greeting ?? $"Hello, {displayName}!";
     return Results.Ok(new GreetingResponse(greeting));
 });
 
 app.MapGet("/healthz", () => Results.Ok(new { status = "healthy" }));
 
-app.MapGet("/readyz", async (CancellationToken cancellationToken) =>
+app.MapGet("/readyz", async (
+    GreetingDbContext dbContext,
+    CancellationToken cancellationToken) =>
 {
-    await using var connection = new MySqlConnection(connectionString);
-    await connection.OpenAsync(cancellationToken);
-    await using var command = new MySqlCommand("SELECT 1", connection);
-    await command.ExecuteScalarAsync(cancellationToken);
-    return Results.Ok(new { status = "ready" });
+    var isDatabaseAvailable = await dbContext.Database.CanConnectAsync(cancellationToken);
+    return isDatabaseAvailable
+        ? Results.Ok(new { status = "ready" })
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 });
 
 app.Run();

@@ -1,0 +1,15 @@
+$kind: http-request
+name: http://localhost:18081/api/greeting
+description: 'Generated from cURL: curl --get --data-urlencode "name=ghjeffe" http://localhost:18081/api/greeting'
+url: "{{baseUrl}}/api/greeting?name=ghjeffe"
+method: GET
+queryParams:
+  - key: name
+    value: ghjeffe
+    disabled: false
+    description: should  return valid greeting
+body:
+  type: urlencoded
+  content:
+    name: ghjeffe
+order: 1000

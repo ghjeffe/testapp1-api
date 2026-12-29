@@ -1,0 +1,7 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/greeting?name=no_user"
+method: GET
+queryParams:
+  name: no_user
+order: 2000
