@@ -1,0 +1,11 @@
+CREATE DATABASE IF NOT EXISTS testapp1
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE testapp1;
+
+CREATE TABLE IF NOT EXISTS users (
+  username VARCHAR(255) NOT NULL PRIMARY KEY,
+  greeting VARCHAR(1000) NOT NULL
+) CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
