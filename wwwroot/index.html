@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Hello App</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #1f2937;
+      background: #f3f6fb;
+    }
+
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      place-items: center;
+    }
+
+    main {
+      width: min(90vw, 32rem);
+      padding: 2rem;
+      border-radius: 1rem;
+      background: white;
+      box-shadow: 0 0.75rem 2rem #1f29371a;
+    }
+
+    h1 { margin-top: 0; }
+
+    label, input, button { display: block; }
+
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      font: inherit;
+    }
+
+    button {
+      margin-top: 1rem;
+      border: 0;
+      color: white;
+      background: #2563eb;
+      cursor: pointer;
+    }
+
+    button:hover { background: #1d4ed8; }
+
+    #result {
+      min-height: 1.5em;
+      margin-bottom: 0;
+      font-weight: 600;
+    }
+
+    code {
+      padding: 0.15rem 0.3rem;
+      border-radius: 0.25rem;
+      background: #eef2ff;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Local Hello App</h1>
+    <p>Type your name and the page will ask the C# API for a greeting.</p>
+    <form id="greeting-form">
+      <label for="name">Your name</label>
+      <input id="name" name="name" autocomplete="name" placeholder="Ada">
+      <button type="submit">Get a greeting</button>
+    </form>
+    <p id="result" role="status" aria-live="polite"></p>
+    <p>Try the API directly: <code>/api/greeting?name=Ada</code></p>
+  </main>
+  <script>
+    const form = document.querySelector("#greeting-form");
+    const nameInput = document.querySelector("#name");
+    const result = document.querySelector("#result");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      result.textContent = "Loading...";
+
+      try {
+        const query = new URLSearchParams({ name: nameInput.value });
+        const response = await fetch(`/api/greeting?${query}`);
+        if (!response.ok) {
+          throw new Error(`Request failed (${response.status})`);
+        }
+
+        const greeting = await response.json();
+        result.textContent = greeting.message;
+      } catch (error) {
+        result.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>
