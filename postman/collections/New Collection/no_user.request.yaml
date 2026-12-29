@@ -5,3 +5,20 @@ method: GET
 queryParams:
   name: no_user
 order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status code is 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON with a message field", function () {
+        pm.response.to.be.json;
+        pm.expect(pm.response.json()).to.have.property("message");
+      });
+
+      pm.test("Unknown user gets the default greeting", function () {
+        const name = pm.request.url.query.get("name");
+        pm.expect(pm.response.json().message).to.eql(`Hello, ${name}!`);
+      });
