@@ -1,66 +1,76 @@
-# Local Hello App
+# C# Greeting API
 
-A small ASP.NET Core app for learning how a web page talks to a C# API. The
-page and API are served by the same app, so no separate frontend setup is
-needed.
+An ASP.NET Core API that returns a greeting. The React UI is maintained in its
+own repository at `../csharp-app-ui`.
 
-## Run it on your computer
+## Run the API locally
 
-From this folder, run:
+Start the API in one terminal:
 
 ```sh
-dotnet run
+dotnet run --urls http://localhost:18081
 ```
 
-Open the local address printed in the terminal (usually `http://localhost:5000`
-or `https://localhost:5001`). Enter a name to see the response from the API.
-You can also call the API directly:
+Call it directly:
 
 ```sh
-curl "http://localhost:5000/api/greeting?name=Ada"
+curl "http://localhost:18081/api/greeting?name=Ada"
 ```
 
 The API responds with JSON, for example `{"message":"Hello, Ada!"}`. If you
 omit the name, it responds with `Hello, friend!`.
+
+To run the UI locally, open another terminal in `../csharp-app-ui`, run
+`npm install`, then `npm run dev`. The development API settings allow requests
+from the Vite address `http://localhost:5173`.
 
 ## Run it in the local KIND cluster
 
 The steps below use Kubernetes context `kind-dev`. The KIND cluster name is
 `dev` when using KIND commands.
 
-1. Build a container image:
+1. Build and load the API image:
 
    ```sh
    docker build -t csharp-app:dev .
-   ```
-
-2. Load the image into the KIND cluster:
-
-   ```sh
    kind load docker-image csharp-app:dev --name dev
    ```
 
-3. Create the app in its own namespace:
+2. Build and load the React UI image from its separate repository:
 
    ```sh
-   kubectl --context kind-dev apply -f k8s/app.yaml
-   kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app
+   cd ../csharp-app-ui
+   docker build -t csharp-app-ui:dev --build-arg VITE_API_BASE_URL=http://localhost:18081 .
+   kind load docker-image csharp-app-ui:dev --name dev
    ```
 
-4. Forward a local port to the app. Keep this command running in its own
-   terminal:
+3. Apply both Kubernetes configurations:
 
    ```sh
-   kubectl --context kind-dev -n csharp-app port-forward service/csharp-app 18080:80
+   cd ../csharp_app
+   kubectl --context kind-dev apply -f k8s/app.yaml
+   kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app
+   kubectl --context kind-dev apply -f ../csharp-app-ui/k8s/ui.yaml
+   kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app-ui
+   ```
+
+4. In separate terminals, forward ports to the API and UI:
+
+   ```sh
+   kubectl --context kind-dev -n csharp-app port-forward service/csharp-app 18081:80
+   ```
+
+   ```sh
+   kubectl --context kind-dev -n csharp-app port-forward service/csharp-app-ui 18080:80
    ```
 
 5. Open <http://localhost:18080>.
 
 To call the API directly, use
-<http://localhost:18080/api/greeting?name=Ada>.
+<http://localhost:18081/api/greeting?name=Ada>.
 
-After changing the app, rebuild and reload the image, then restart the
-deployment so the pod uses the new image:
+After changing either project, rebuild and reload its image, then restart its
+deployment so the pod uses the new image. For the API:
 
 ```sh
 docker build -t csharp-app:dev .
@@ -69,7 +79,16 @@ kubectl --context kind-dev -n csharp-app rollout restart deployment/csharp-app
 kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app
 ```
 
-To remove the app and its namespace:
+For the UI, run these commands from `../csharp-app-ui`:
+
+```sh
+docker build -t csharp-app-ui:dev --build-arg VITE_API_BASE_URL=http://localhost:18081 .
+kind load docker-image csharp-app-ui:dev --name dev
+kubectl --context kind-dev -n csharp-app rollout restart deployment/csharp-app-ui
+kubectl --context kind-dev -n csharp-app rollout status deployment/csharp-app-ui
+```
+
+To remove both deployments and the namespace:
 
 ```sh
 kubectl --context kind-dev delete namespace csharp-app
