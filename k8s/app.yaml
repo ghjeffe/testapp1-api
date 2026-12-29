@@ -1,22 +1,22 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: csharp-app
+  name: testapp1
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: csharp-app
-  namespace: csharp-app
+  name: testapp1-api
+  namespace: testapp1
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: csharp-app
+      app: testapp1-api
   template:
     metadata:
       labels:
-        app: csharp-app
+        app: testapp1-api
     spec:
       containers:
         - name: web
@@ -28,9 +28,25 @@ spec:
           env:
             - name: Cors__AllowedOrigins__0
               value: http://localhost:18080
+            - name: Database__Host
+              value: mysql
+            - name: Database__Port
+              value: "3306"
+            - name: Database__Name
+              value: testapp1
+            - name: Database__User
+              valueFrom:
+                secretKeyRef:
+                  name: greeting-db
+                  key: mysql-user
+            - name: Database__Password
+              valueFrom:
+                secretKeyRef:
+                  name: greeting-db
+                  key: mysql-password
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: http
           livenessProbe:
             httpGet:
@@ -47,11 +63,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: csharp-app
-  namespace: csharp-app
+  name: testapp1-api
+  namespace: testapp1
 spec:
   selector:
-    app: csharp-app
+    app: testapp1-api
   ports:
     - name: http
       port: 80
