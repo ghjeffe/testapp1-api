@@ -73,6 +73,8 @@ Run the API unit tests from the API directory:
 dotnet test Tests/LocalHelloApp.Tests/LocalHelloApp.Tests.csproj
 ```
 
+GitHub Actions runs the API build and unit tests on pushes and pull requests.
+
 To run the UI locally, open another terminal in `../testapp1-ui`, run
 `npm install`, then `npm run dev`. The development API settings allow requests
 from the Vite address `http://localhost:5173`.
