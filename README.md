@@ -3,6 +3,15 @@
 An ASP.NET Core API that returns a greeting. The React UI is maintained in its
 own repository at `../testapp1-ui`.
 
+## API DTO conventions
+
+Define each API request or response DTO as an internal record in its own file
+under `Models/`. Match the file name to the type name and use the
+`LocalHelloApp.Models` namespace; for example,
+`Models/GreetingResponse.cs` declares `internal sealed record GreetingResponse`.
+Keep API DTOs separate from EF Core entities and domain models in distinct
+types and files; do not use an EF entity as an API contract.
+
 ## Run the API locally
 
 Start SQL Server in one terminal from this directory:
@@ -57,6 +66,14 @@ IF @@ROWCOUNT = 0
 ```
 
 The API readiness endpoint (`/readyz`) also checks its database connection.
+
+Run the API unit tests from the API directory:
+
+```sh
+dotnet test Tests/LocalHelloApp.Tests/LocalHelloApp.Tests.csproj
+```
+
+GitHub Actions runs the API build and unit tests on pushes and pull requests.
 
 To run the UI locally, open another terminal in `../testapp1-ui`, run
 `npm install`, then `npm run dev`. The development API settings allow requests

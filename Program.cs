@@ -1,4 +1,5 @@
 using LocalHelloApp.Data;
+using LocalHelloApp.Models;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,5 +56,3 @@ app.MapGet("/readyz", async (
 });
 
 app.Run();
-
-record GreetingResponse(string Message);
