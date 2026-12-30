@@ -65,7 +65,11 @@ IF @@ROWCOUNT = 0
     VALUES (N'Ada', N'Welcome back, Ada!');
 ```
 
-The API readiness endpoint (`/readyz`) also checks its database connection.
+In Development, interactive API documentation is available at
+<http://localhost:18081/swagger>, with the generated OpenAPI document at
+<http://localhost:18081/openapi/v1.json>. These endpoints are not exposed
+outside the Development environment. The health (`/healthz`) and readiness
+(`/readyz`) endpoints report application health and database connectivity.
 
 Run the API unit tests from the API directory:
 
@@ -134,6 +138,35 @@ The steps below use Kubernetes context `kind-dev`. The KIND cluster name is
 
 To call the API directly, use
 <http://localhost:18081/api/greeting?name=Ada>.
+
+### Run the API locally against the KIND database
+
+To run the API process on your computer while keeping SQL Server in KIND,
+first forward SQL Server's port and leave this command running:
+
+```sh
+kubectl --context kind-dev -n testapp1 port-forward service/sqlserver 11433:1433
+```
+
+In another terminal, from the API directory, start the API using the password
+stored in the Kubernetes Secret:
+
+```sh
+ASPNETCORE_ENVIRONMENT=Development \
+Database__Host=127.0.0.1 \
+Database__Port=11433 \
+Database__Name=testapp1 \
+Database__User=sa \
+Database__Password="$(kubectl --context kind-dev -n testapp1 get secret sqlserver-credentials -o jsonpath='{.data.sa-password}' | base64 --decode)" \
+dotnet run --no-launch-profile --urls http://localhost:18081
+```
+
+Start the port-forward before the API; the API applies database migrations
+when it starts. This runs the API outside the cluster but connects it to the
+KIND database. If you already have the API service forwarded to port `18081`,
+stop that port-forward before starting the local API. Verify the database
+connection at <http://localhost:18081/readyz>; the Development Swagger UI is
+at <http://localhost:18081/swagger>.
 
 ### Connect to SQL Server interactively
 
